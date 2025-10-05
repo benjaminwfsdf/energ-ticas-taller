@@ -1,4 +1,4 @@
-const CACHE = 'energeticas-v1';
+const CACHE = 'energeticas-v2';
 const ASSETS = [
   './',
   './index.html','./productos.html','./compras.html','./ventas.html','./historial.html','./reportes.html',

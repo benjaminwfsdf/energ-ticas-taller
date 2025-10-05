@@ -67,3 +67,74 @@ tbody tr:hover td{ background:#191c20; }
 .stock-low{color:var(--warn);font-weight:700}
 .stock-empty{color:var(--danger);font-weight:800}
 footer{ color:#8c96a3; font-size:12px; margin: 20px 0 32px; text-align:center; }
+
+/* ===========================
+   📱 Mobile-only overrides
+   =========================== */
+@supports(padding:max(0px)) {
+  body { padding-left: max(0px, env(safe-area-inset-left)); padding-right: max(0px, env(safe-area-inset-right)); }
+  .topbar { padding-top: calc(14px + env(safe-area-inset-top)); }
+  footer  { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
+}
+
+/* Topbar fija en móviles */
+@media (max-width: 900px){
+  .topbar{
+    position: sticky; top: 0; z-index: 1000;
+    border-bottom-width: 3px;
+  }
+}
+
+/* Layout compacto y legible */
+@media (max-width: 720px){
+  .wrapper{ margin: 16px auto 28px; padding: 0 12px; }
+  .frame{ padding: 14px; border-width: 2px; }
+  .header{ margin: 6px; padding: 14px; border-radius: 14px; }
+  .grid{ gap: 12px; padding: 8px; }
+  .cols-3{ grid-template-columns: 1fr; } /* fuerza 1 columna */
+  
+  /* Botones: pantalla completa y altos */
+  .btn{ width: 100%; padding: 13px 16px; border-radius: 14px; font-size: 16px; }
+  .actions{ width: 100%; display: grid; gap: 10px; }
+  
+  /* Inputs y selects más grandes */
+  input, select{
+    font-size: 16px; /* evita zoom en iOS */
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+  label{ font-size: .95rem; }
+
+  /* Cards más respiradas */
+  .card{ padding: 14px; gap: 12px; border-radius: 12px; }
+  .icon{ width:44px; height:44px; font-size:20px; }
+  .title{ font-size: 17px; }
+  .desc{ font-size: 14px; }
+
+  /* Panel más compacto */
+  .panel{ padding: 12px; border-radius: 12px; }
+}
+
+/* Tablas: scroll horizontal en pantallas chicas */
+@media (max-width: 720px){
+  .panel{ overflow:auto; }
+  table{ min-width: 640px; }           /* asegura scroll si hay muchas columnas */
+  th, td{ padding: 10px 8px; }
+}
+
+/* Mejoras de toque */
+* { -webkit-tap-highlight-color: rgba(255,255,255,0.08); }
+button, .btn, input, select { touch-action: manipulation; }
+
+/* Accesibilidad: estados de stock con badges más visibles en móvil */
+@media (max-width: 720px){
+  .stock-ok, .stock-low, .stock-empty{
+    display:inline-block; padding:2px 8px; border-radius:999px;
+    background:#121418; border:1px solid #2a2e34;
+  }
+}
+
+/* Reduce sombras para performance en móviles modestos */
+@media (max-width: 480px) and (prefers-reduced-motion: reduce){
+  .card, .frame, .header{ box-shadow: none; }
+}
