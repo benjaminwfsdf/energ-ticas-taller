@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reportes — energéticas</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="topbar">WWW.ELSEÑORDELOSESCANER.CL</div>
+  <div class="wrapper"><div class="frame">
+    <div class="backbar"><a class="btn back" href="index.html">← Volver al panel principal</a></div>
+    <div class="header"><h1>Reportes</h1><p class="small">Ventas, utilidad por día y top productos por unidades.</p></div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 8px">Ventas y Utilidad (CLP) por día</h3>
+      <canvas id="chartVU" height="120"></canvas>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 8px">Top productos (unidades vendidas)</h3>
+      <canvas id="chartTop" height="100"></canvas>
+    </div>
+
+    <footer>© 2025 <strong>Benjamin González</strong></footer>
+  </div></div>
+
+<script type="module">
+const BASE_URL='https://script.google.com/macros/s/AKfycbzVnHFiXDPpT3ZdXq3fdm1urzJfEBrZYvxnC52IZmxhbSAquiURZEG726-GdnjZtCvo/exec';
+const CLP=n=>(Number(n)||0).toLocaleString('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0});
+async function api(a,p){ const r=await fetch(BASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:a,payload:p})}); return r.json(); }
+const movesByDay=async()=> (await api('movesByDay')).data||[];
+const topProductos=async()=> (await api('topProductos')).data||[];
+
+let chartVU, chartTop;
+function moneyTick(v){ try{ return (Number(v)||0).toLocaleString('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}); }catch(e){return v;} }
+
+async function renderVU(){
+  const data=await movesByDay();
+  const labels=data.map(d=>d.day), ventas=data.map(d=>d.ventas), utilidad=data.map(d=>d.utilidad);
+  const ctx=document.getElementById('chartVU').getContext('2d'); if(chartVU) chartVU.destroy();
+  chartVU=new Chart(ctx,{ type:'line',
+    data:{ labels, datasets:[{label:'Ventas (CLP)', data:ventas},{label:'Utilidad (CLP)', data:utilidad}] },
+    options:{ responsive:true, plugins:{ legend:{position:'top'}, tooltip:{callbacks:{ label:c=>`${c.dataset.label}: ${CLP(c.parsed.y)}` }}},
+      scales:{ y:{ ticks:{ callback:moneyTick }}}}
+  });
+}
+async function renderTop(){
+  const data=await topProductos(); const labels=data.map(d=>d.nombre), qty=data.map(d=>d.qty);
+  const ctx=document.getElementById('chartTop').getContext('2d'); if(chartTop) chartTop.destroy();
+  chartTop=new Chart(ctx,{ type:'bar', data:{ labels, datasets:[{label:'Unidades vendidas', data:qty}] }, options:{ responsive:true, plugins:{legend:{display:false}} }});
+}
+renderVU(); renderTop();
+</script>
+</body>
+</html>

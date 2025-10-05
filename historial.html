@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Historial — energéticas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar">WWW.ELSEÑORDELOSESCANER.CL</div>
+  <div class="wrapper"><div class="frame">
+    <div class="backbar"><a class="btn back" href="index.html">← Volver al panel principal</a></div>
+    <div class="header"><h1>Historial</h1><p class="small">Compras y ventas con buscador.</p></div>
+
+    <div class="panel">
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+        <input id="q" placeholder="Ej: Coca-Cola original 350">
+        <select id="tipo"><option value="">Todos</option><option value="COMPRA">Compras</option><option value="VENTA">Ventas</option></select>
+      </div><hr>
+      <table id="tbl"><thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Cant</th><th>Precio/Costo</th><th>COGS</th><th>Utilidad</th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <footer>© 2025 <strong>Benjamin González</strong></footer>
+  </div></div>
+
+<script type="module">
+const BASE_URL='https://script.google.com/macros/s/AKfycbzVnHFiXDPpT3ZdXq3fdm1urzJfEBrZYvxnC52IZmxhbSAquiURZEG726-GdnjZtCvo/exec';
+const CLP=n=>(Number(n)||0).toLocaleString('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0});
+async function api(a,p){ const r=await fetch(BASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:a,payload:p})}); return r.json(); }
+const listProducts=async()=> (await api('listProducts')).data||[];
+const listMoves=async()=> (await api('listMoves')).data||[];
+
+const tbody=document.querySelector('#tbl tbody'); const el=id=>document.getElementById(id);
+let prods=[], map={};
+
+async function load(){ prods=await listProducts(); map={}; prods.forEach(p=>map[p.id]=`${p.marca} ${p.sabor} ${p.formatoMl}ml`); render(); }
+async function render(){
+  const q=(el('q').value||'').toLowerCase(); const t=el('tipo').value; const moves=await listMoves();
+  const rows = moves.filter(m=>{
+    const name=(map[m.productId]||'').toLowerCase();
+    const okQ=!q || name.includes(q); const okT=!t || m.type===t; return okQ && okT;
+  }).reverse();
+  tbody.innerHTML = rows.map(m=>{
+    const label = m.type==='VENTA' ? CLP(m.precioUnit||0) : CLP(m.costoUnit||0);
+    return `<tr>
+      <td>${(m.fechaISO||'').replace('T',' ').slice(0,16)}</td>
+      <td>${m.type}</td>
+      <td>${map[m.productId]||m.productId}</td>
+      <td>${m.qty??0}</td>
+      <td>${label}</td>
+      <td>${CLP(m.cogs||0)}</td>
+      <td>${CLP(m.utilidad||0)}</td>
+    </tr>`;
+  }).join('');
+}
+el('q').addEventListener('input', render);
+el('tipo').addEventListener('change', render);
+load();
+</script>
+</body>
+</html>

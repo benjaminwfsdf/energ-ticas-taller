@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <link rel="manifest" href="manifest.json">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="energéticas">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <title>energéticas — Panel</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js"));
+    }
+  </script>
+</head>
+<body>
+  <div class="topbar">WWW.ELSEÑORDELOSESCANER.CL</div>
+  <div class="wrapper">
+    <div class="frame">
+      <div class="header">
+        <h1>Panel Principal</h1>
+        <p class="small">Inventario de bebidas (energéticas, gaseosas, aguas, etc.)</p>
+      </div>
+
+      <div class="grid cols-3" role="list">
+        <article class="card" role="listitem">
+          <div class="icon">🧃</div><div class="content">
+            <h2 class="title">Productos</h2><p class="desc">Alta/edición, stock y umbrales.</p>
+          </div><div class="actions"><a class="btn" href="productos.html">Abrir</a></div>
+        </article>
+
+        <article class="card" role="listitem">
+          <div class="icon">📦</div><div class="content">
+            <h2 class="title">Compras</h2><p class="desc">Reposición y costos promedios.</p>
+          </div><div class="actions"><a class="btn" href="compras.html">Abrir</a></div>
+        </article>
+
+        <article class="card" role="listitem">
+          <div class="icon">🧾</div><div class="content">
+            <h2 class="title">Ventas</h2><p class="desc">COGS y utilidad por venta.</p>
+          </div><div class="actions"><a class="btn" href="ventas.html">Abrir</a></div>
+        </article>
+
+        <article class="card" role="listitem">
+          <div class="icon">🕑</div><div class="content">
+            <h2 class="title">Historial</h2><p class="desc">Compras y ventas.</p>
+          </div><div class="actions"><a class="btn" href="historial.html">Abrir</a></div>
+        </article>
+
+        <article class="card" role="listitem">
+          <div class="icon">📊</div><div class="content">
+            <h2 class="title">Reportes</h2><p class="desc">Ventas/Utilidad por día, Top productos.</p>
+          </div><div class="actions"><a class="btn" href="reportes.html">Abrir</a></div>
+        </article>
+      </div>
+
+      <footer>© 2025 <strong>Benjamin González</strong></footer>
+    </div>
+  </div>
+</body>
+</html>

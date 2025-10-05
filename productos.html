@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Productos — energéticas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar">WWW.ELSEÑORDELOSESCANER.CL</div>
+  <div class="wrapper"><div class="frame">
+    <div class="backbar"><a class="btn back" href="index.html">← Volver al panel principal</a></div>
+    <div class="header"><h1>Productos</h1>
+      <p class="small">Registra o edita bebidas (marca, sabor, formato, precio, stock y umbral).</p></div>
+
+    <div class="panel">
+      <div class="grid cols-3">
+        <div><label>Marca</label><input id="marca" placeholder="Ej: Coca-Cola / Monster"></div>
+        <div><label>Sabor</label><input id="sabor" placeholder="Ej: original / zero / sandía"></div>
+        <div><label>Formato (ml)</label><input id="ml" type="number" placeholder="Ej: 350"></div>
+        <div><label>Costo Promedio (CLP)</label><input id="costo" type="number" placeholder="Ej: 800"><div class="helper">Se recalcula con las compras.</div></div>
+        <div><label>Precio Venta (CLP)</label><input id="precio" type="number" placeholder="Ej: 1500"></div>
+        <div><label>Stock</label><input id="stock" type="number" placeholder="Ej: 24"></div>
+        <div><label>Umbral alerta</label><input id="umbral" type="number" placeholder="Ej: 5"></div>
+        <div class="actions" style="align-items:end;gap:10px">
+          <button class="btn secondary" id="btnLimpiar">Limpiar</button>
+          <button class="btn" style="border-color:#21a179;background:#0e1512" id="btnGuardar">💾 Guardar / Actualizar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+        <input id="q" placeholder="Buscar por marca / sabor / formato…">
+        <span class="small">Toca una fila para editar.</span>
+      </div><hr>
+      <table id="tbl">
+        <thead><tr>
+          <th>Producto</th><th>Formato</th><th>Costo</th><th>Precio</th><th>Stock</th><th>Umbral</th><th></th>
+        </tr></thead><tbody></tbody>
+      </table>
+    </div>
+
+    <footer>© 2025 <strong>Benjamin González</strong></footer>
+  </div></div>
+
+<script type="module">
+const BASE_URL = 'https://script.google.com/macros/s/AKfycbzVnHFiXDPpT3ZdXq3fdm1urzJfEBrZYvxnC52IZmxhbSAquiURZEG726-GdnjZtCvo/exec'; // <— pega aquí tu URL /exec
+const CLP = n => (Number(n)||0).toLocaleString('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0});
+async function api(action, payload){
+  const res = await fetch(BASE_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action,payload}) });
+  return res.json();
+}
+const listProducts = async()=> (await api('listProducts')).data||[];
+const upsertProduct = async p => (await api('upsertProduct', p)).id;
+const deleteProduct = async id => fetch(BASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'deleteProduct',id})}).then(r=>r.json());
+
+let editingId=null;
+const el = id=>document.getElementById(id);
+const tbody = document.querySelector('#tbl tbody');
+
+async function render(){
+  const q = (el('q').value||'').trim().toLowerCase();
+  const rows = await listProducts();
+  tbody.innerHTML='';
+  rows.filter(p=>{
+    const name = `${p.marca||''} ${p.sabor||''} ${p.formatoMl||''}`.toLowerCase();
+    return !q || name.includes(q);
+  }).forEach(p=>{
+    const stockClass = (Number(p.stock)<=Number(p.umbral)) ? (Number(p.stock)===0?'stock-empty':'stock-low') : 'stock-ok';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.marca||''} ${p.sabor||''}</td>
+      <td>${p.formatoMl||0} ml</td>
+      <td>${CLP(p.costoProm||0)}</td>
+      <td>${CLP(p.precio||0)}</td>
+      <td class="${stockClass}">${p.stock??0}</td>
+      <td>${p.umbral??0}</td>
+      <td><button class="btn secondary btn-del" data-id="${p.id}">Eliminar</button></td>`;
+    tr.addEventListener('click',(ev)=>{
+      if(ev.target.classList.contains('btn-del')) return;
+      editingId=p.id;
+      el('marca').value=p.marca||''; el('sabor').value=p.sabor||''; el('ml').value=p.formatoMl||'';
+      el('costo').value=p.costoProm||''; el('precio').value=p.precio||''; el('stock').value=p.stock||''; el('umbral').value=p.umbral||'';
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+    tr.querySelector('.btn-del').addEventListener('click', async ()=>{
+      if(confirm('¿Eliminar producto y sus movimientos?')){ await deleteProduct(p.id); render(); }
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById('btnGuardar').addEventListener('click', async ()=>{
+  const p = {
+    id: editingId,
+    marca:el('marca').value, sabor:el('sabor').value,
+    formatoMl:Number(el('ml').value||0), costoProm:Number(el('costo').value||0),
+    precio:Number(el('precio').value||0), stock:Number(el('stock').value||0),
+    umbral:Number(el('umbral').value||0)
+  };
+  if(!p.marca || !p.sabor || !p.formatoMl){ alert('Completa marca, sabor y formato.'); return; }
+  await upsertProduct(p); editingId=null; el('btnLimpiar').click(); render();
+});
+document.getElementById('btnLimpiar').addEventListener('click', ()=>['marca','sabor','ml','costo','precio','stock','umbral'].forEach(i=>el(i).value=''));
+el('q').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>

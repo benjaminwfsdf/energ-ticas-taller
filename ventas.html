@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ventas — energéticas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar">WWW.ELSEÑORDELOSESCANER.CL</div>
+  <div class="wrapper"><div class="frame">
+    <div class="backbar"><a class="btn back" href="index.html">← Volver al panel principal</a></div>
+    <div class="header"><h1>Ventas</h1><p class="small">Descuenta stock, calcula COGS y utilidad. Alerta si llega al umbral.</p></div>
+
+    <div class="panel">
+      <div class="grid cols-3">
+        <div><label>Producto</label>
+          <select id="product"><option value="">— Selecciona producto —</option></select>
+          <div class="helper">Se muestran stock, costo y precio actuales.</div></div>
+        <div><label>Cantidad (UN)</label><input id="qty" type="number" placeholder="Ej: 2"></div>
+        <div><label>Precio unitario (CLP)</label><input id="precioUnit" type="number" placeholder="Ej: 1500"></div>
+        <div><label>Fecha</label><input id="fecha" type="datetime-local" placeholder="Ahora"></div>
+        <div class="actions" style="align-items:end"><button class="btn" id="btnAdd" style="border-color:#21a179;background:#0e1512">🧾 Registrar venta</button></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 8px">Últimas ventas</h3>
+      <table id="tbl"><thead><tr><th>Fecha</th><th>Producto</th><th>Cant</th><th>Precio unit</th><th>COGS</th><th>Utilidad</th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <footer>© 2025 <strong>Benjamin González</strong></footer>
+  </div></div>
+
+<script type="module">
+const BASE_URL='https://script.google.com/macros/s/AKfycbzVnHFiXDPpT3ZdXq3fdm1urzJfEBrZYvxnC52IZmxhbSAquiURZEG726-GdnjZtCvo/exec';
+const CLP=n=>(Number(n)||0).toLocaleString('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0});
+async function api(a,p){ const r=await fetch(BASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:a,payload:p})}); return r.json(); }
+const listProducts=async()=> (await api('listProducts')).data||[];
+const addVenta=p=>api('addVenta',p);
+const listMoves=async()=> (await api('listMoves')).data||[];
+
+const $=id=>document.getElementById(id); let prods=[];
+async function loadProducts(){
+  prods=await listProducts();
+  $('product').innerHTML='<option value="">— Selecciona producto —</option>'+prods.map(p=>`<option value="${p.id}"
+    data-precio="${p.precio}" data-costo="${p.costoProm}" data-umbral="${p.umbral}">
+    ${p.marca} ${p.sabor} ${p.formatoMl}ml — stock: ${p.stock} — costo: ${CLP(p.costoProm)} — precio: ${CLP(p.precio)}
+  </option>`).join('');
+}
+$('product').addEventListener('change',()=>{ const o=$('product').selectedOptions[0]; if(o){ $('precioUnit').value=o.dataset.precio||''; }});
+
+async function add(){
+  const o=$('product').selectedOptions[0];
+  const pid=$('product').value, qty=Number($('qty').value||0);
+  const precioUnit=Number($('precioUnit').value||0) || Number(o?.dataset.precio||0);
+  const fechaISO=$('fecha').value?new Date($('fecha').value).toISOString():null;
+  if(!pid||qty<=0||precioUnit<=0){ alert('Completa producto, cantidad y precio.'); return; }
+  const r=await addVenta({productId:pid, qty, precioUnit, fechaISO});
+  if(!r.ok){ alert(r.error||'Error'); return; }
+  alert(`Venta OK. Restante: ${r.restante}. Utilidad: ${CLP(r.mv?.utilidad||0)}.`);
+  const umbral=Number(o?.dataset.umbral||0); if(r.restante<=umbral){ alert(`⚠️ Stock bajo. Quedan ${r.restante} UND (umbral: ${umbral}).`); }
+  await render(); await loadProducts();
+}
+async function render(){
+  const tb=document.querySelector('#tbl tbody'); const moves=(await listMoves()).filter(m=>m.type==='VENTA').reverse().slice(0,20);
+  const map={}; prods.forEach(p=>map[p.id]=`${p.marca} ${p.sabor} ${p.formatoMl}ml`);
+  tb.innerHTML=moves.map(m=>`<tr>
+    <td>${(m.fechaISO||'').replace('T',' ').slice(0,16)}</td>
+    <td>${map[m.productId]||m.productId}</td>
+    <td>${m.qty??0}</td>
+    <td>${CLP(m.precioUnit??0)}</td>
+    <td>${CLP(m.cogs??0)}</td>
+    <td>${CLP(m.utilidad??0)}</td>
+  </tr>`).join('');
+}
+document.getElementById('btnAdd').addEventListener('click',add);
+loadProducts().then(render);
+</script>
+</body>
+</html>

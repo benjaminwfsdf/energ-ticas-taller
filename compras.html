@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Compras — energéticas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar">WWW.ELSEÑORDELOSESCANER.CL</div>
+  <div class="wrapper"><div class="frame">
+    <div class="backbar"><a class="btn back" href="index.html">← Volver al panel principal</a></div>
+    <div class="header"><h1>Compras / Reposición</h1><p class="small">Aumenta stock y recalcula costo promedio ponderado.</p></div>
+
+    <div class="panel">
+      <div class="grid cols-3">
+        <div><label>Producto</label>
+          <select id="product"><option value="">— Selecciona producto —</option></select>
+          <div class="helper">Listado desde Google Sheets.</div></div>
+        <div><label>Cantidad (UN)</label><input id="qty" type="number" placeholder="Ej: 12"></div>
+        <div><label>Costo unitario (CLP)</label><input id="costoUnit" type="number" placeholder="Ej: 800"></div>
+        <div><label>Fecha</label><input id="fecha" type="datetime-local" placeholder="Ahora"></div>
+        <div class="actions" style="align-items:end"><button class="btn" id="btnAdd" style="border-color:#21a179;background:#0e1512">📦 Registrar compra</button></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 8px">Últimas compras</h3>
+      <table id="tbl"><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Costo unitario</th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <footer>© 2025 <strong>Benjamin González</strong></footer>
+  </div></div>
+
+<script type="module">
+const BASE_URL='https://script.google.com/macros/s/AKfycbzVnHFiXDPpT3ZdXq3fdm1urzJfEBrZYvxnC52IZmxhbSAquiURZEG726-GdnjZtCvo/exec';
+const CLP = n => (Number(n)||0).toLocaleString('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0});
+async function api(a,p){ const r=await fetch(BASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:a,payload:p})}); return r.json(); }
+const listProducts=async()=> (await api('listProducts')).data||[];
+const addCompra=p=>api('addCompra',p);
+const listMoves=async()=> (await api('listMoves')).data||[];
+
+const $=id=>document.getElementById(id); let prods=[];
+async function loadProducts(){
+  prods=await listProducts();
+  $('product').innerHTML='<option value="">— Selecciona producto —</option>' + prods.map(p=>`<option value="${p.id}" data-cost="${p.costoProm}">
+  ${p.marca} ${p.sabor} ${p.formatoMl}ml — stock: ${p.stock} — costoProm: ${CLP(p.costoProm)}</option>`).join('');
+}
+$('product').addEventListener('change',()=>{ const o=$('product').selectedOptions[0]; if(o && o.dataset.cost){ $('costoUnit').value=o.dataset.cost; }});
+
+async function add(){
+  const pid=$('product').value, qty=Number($('qty').value||0), costoUnit=Number($('costoUnit').value||0);
+  const fechaISO=$('fecha').value?new Date($('fecha').value).toISOString():null;
+  if(!pid||qty<=0||costoUnit<=0){ alert('Completa producto, cantidad y costo.'); return; }
+  const r=await addCompra({productId:pid, qty, costoUnit, fechaISO});
+  if(!r.ok){ alert(r.error||'Error'); return; }
+  alert(`Compra OK. Stock: ${r.stock}. CostoProm: ${CLP(r.costoProm)}.`); await render(); await loadProducts();
+}
+async function render(){
+  const tb=document.querySelector('#tbl tbody'); const moves=(await listMoves()).filter(m=>m.type==='COMPRA').reverse().slice(0,20);
+  const map={}; prods.forEach(p=>map[p.id]=`${p.marca} ${p.sabor} ${p.formatoMl}ml`);
+  tb.innerHTML=moves.map(m=>`<tr>
+    <td>${(m.fechaISO||'').replace('T',' ').slice(0,16)}</td>
+    <td>${map[m.productId]||m.productId}</td>
+    <td>${m.qty??0}</td>
+    <td>${CLP(m.costoUnit??0)}</td>
+  </tr>`).join('');
+}
+document.getElementById('btnAdd').addEventListener('click',add);
+loadProducts().then(render);
+</script>
+</body>
+</html>
